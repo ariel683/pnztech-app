@@ -3,549 +3,1033 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PNZ Tech - Órdenes de Trabajo</title>
+  <title>PNZ Tech System - Gestión de Campo</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
-    :root { --primary: #2b5cb1; --accent: #e74c3c; --bg: #f4f6f7; --text: #1a252c; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); margin: 0; padding: 15px; color: var(--text); }
-    .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
-    h2 { color: var(--primary); margin-top: 0; font-size: 1.2rem; border-bottom: 2px solid var(--primary); padding-bottom: 8px; }
-    label { font-size: 0.85rem; font-weight: bold; color: #7f8c8d; display: block; margin-top: 12px; margin-bottom: 4px; }
-    input, select, textarea { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
-    textarea { height: 90px; resize: vertical; }
+    :root {
+      --primary: #1e4b9b;
+      --primary-light: #e8f0fe;
+      --accent: #e74c3c;
+      --success: #16a34a;
+      --warning: #d97706;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      padding: 12px;
+      color: var(--text);
+    }
+    .app-container { max-width: 780px; margin: 0 auto; }
 
-    .nav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
-    .btn-nav { 
-      background: #ffffff; 
-      color: var(--primary); 
-      border: 2px solid var(--primary); 
-      padding: 10px 6px; 
-      border-radius: 8px; 
-      font-weight: bold; 
-      font-size: 0.8rem; 
-      cursor: pointer; 
+    /* Cabecera y Selector de Usuario */
+    .topbar {
+      background: var(--surface);
+      padding: 12px 16px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .brand { font-weight: 800; color: var(--primary); font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+    .status-pill { font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: #dcfce7; color: #166534; }
+    .status-pill.offline { background: #fee2e2; color: #991b1b; }
+    .user-box { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+    .user-box select { width: auto; padding: 6px 10px; font-size: 0.85rem; font-weight: 600; color: var(--primary); }
+
+    /* Navegación */
+    .nav-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+    @media (min-width: 540px) { .nav-grid { grid-template-columns: repeat(5, 1fr); } }
+    .btn-nav {
+      background: var(--surface);
+      color: var(--primary);
+      border: 1.5px solid var(--border);
+      padding: 10px 6px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
       text-align: center;
-      transition: all 0.2s ease;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      transition: 0.15s ease;
     }
-    
-    .btn-nav.active { 
-      background: var(--primary); 
-      color: white; 
-      border-color: var(--primary); 
-      transform: scale(0.98);
-      box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
-    }
+    .btn-nav.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    .btn { background: var(--primary); color: white; border: none; width: 100%; padding: 14px; border-radius: 8px; font-weight: bold; font-size: 1rem; margin-top: 15px; cursor: pointer; }
-    .btn-secondary { background: #6c757d; margin-top: 8px; }
-    .btn-success { background: #27ae60; }
-    .btn-warning { background: #e67e22; }
-    .btn-danger { background: #e74c3c; padding: 6px 12px; font-size: 0.8rem; width: auto; margin-top: 0; }
+    /* Tarjetas y formularios */
+    .card {
+      background: var(--surface);
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 16px;
+    }
+    h2 { color: var(--primary); margin: 0 0 12px 0; font-size: 1.1rem; border-bottom: 2px solid var(--primary-light); padding-bottom: 8px; }
+    label { font-size: 0.82rem; font-weight: 700; color: var(--muted); display: block; margin-top: 12px; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { height: 85px; resize: vertical; }
+    .inline-row { display: flex; gap: 8px; align-items: center; }
+    .inline-row > select { flex: 1; }
+
+    /* Botones */
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-top: 14px;
+      cursor: pointer;
+    }
+    .btn-sm { width: auto; padding: 8px 12px; font-size: 0.8rem; margin-top: 0; white-space: nowrap; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-secondary { background: #64748b; }
+    .btn-success { background: var(--success); }
+    .btn-warning { background: var(--warning); }
+    .btn-danger { background: var(--accent); }
     .btn-wa { background: #25D366; }
-    .hidden { display: none; }
-    .badge { background: #e2e8f0; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
-    .badge-pending { background: #ffeaa7; color: #d63031; }
-    .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
-    .ot-card-pending { border-left: 4px solid #f1c40f; padding: 12px; background: #fff; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-    .action-row { display: flex; gap: 8px; margin-top: 10px; }
-    .action-row button { flex: 1; padding: 8px; font-size: 0.85rem; }
 
-    .report-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.85rem; }
-    .report-table th, .report-table td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+    /* Listas y tarjetas OT */
+    .hidden { display: none !important; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; }
+    .badge-pendiente { background: #fef3c7; color: #92400e; }
+    .badge-proceso { background: #dbeafe; color: #1e40af; }
+    .badge-completada { background: #dcfce7; color: #166534; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .filter-bar select, .filter-bar input { flex: 1; min-width: 140px; padding: 8px; font-size: 0.85rem; }
+
+    .ot-card {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--warning);
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .ot-card.en-proceso { border-left-color: var(--primary); }
+    .ot-meta { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .ot-desc { font-size: 0.9rem; background: #f8fafc; padding: 8px; border-radius: 6px; margin-top: 8px; }
+    .action-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .action-row button { flex: 1; min-width: 90px; padding: 8px; font-size: 0.8rem; margin-top: 0; }
+
+    .list-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+
+    /* Bitácora de avances */
+    .timeline { margin-top: 12px; border-left: 2px solid var(--primary-light); padding-left: 12px; }
+    .timeline-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 0.85rem; }
+    .timeline-head { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+
+    /* Reporte */
+    .report-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.82rem; }
+    .report-table th, .report-table td { border: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; }
     .report-table th { background: #f1f5f9; color: var(--primary); }
-    .summary-box { background: #e0f2fe; border: 1px solid #7dd3fc; border-radius: 8px; padding: 12px; margin-top: 15px; font-size: 0.9rem; }
-    .internal-tag { background: #fcf8e3; border: 1px solid #faebcc; color: #8a6d3b; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; display: inline-block; margin-bottom: 8px; }
+    .summary-box { background: #e0f2fe; border: 1px solid #7dd3fc; border-radius: 8px; padding: 12px; margin-top: 12px; font-size: 0.88rem; }
+    .internal-box { background: #fffbeb; border: 1px solid #fcd34d; padding: 12px; border-radius: 8px; margin-top: 12px; }
+    .internal-tag { font-size: 0.72rem; font-weight: 800; color: #92400e; display: block; margin-bottom: 4px; }
+
+    /* Modal rápido */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 1000;
+    }
+    .modal-content {
+      background: #fff; width: 100%; max-width: 480px; max-height: 90vh;
+      overflow-y: auto; border-radius: 12px; padding: 18px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    }
   </style>
 </head>
 <body>
+<div class="app-container">
 
-  <!-- PANTALLA PRINCIPAL DE LA APP -->
-  <div id="app-screen">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-      <span style="font-weight:bold; color:var(--primary); font-size:1.1rem;">PNZ Tech System</span>
-      <span style="font-size:0.8rem; color:#27ae60; font-weight:bold;">🟢 En Línea</span>
+  <!-- CABECERA -->
+  <div class="topbar">
+    <div class="brand">
+      <span>PNZ Tech</span>
+      <span id="conn-status" class="status-pill">Conectando...</span>
     </div>
-
-    <!-- NAVEGACIÓN UNIFORME -->
-    <div class="nav-grid">
-      <button id="nav-nueva" class="btn-nav active" onclick="cambiarVista('seccion-nueva-ot', 'nav-nueva')">📋 Nueva OT</button>
-      <button id="nav-pendientes" class="btn-nav" onclick="cambiarVista('seccion-pendientes', 'nav-pendientes'); mostrarPendientes();">⏳ Pendientes (<span id="count-pending">0</span>)</button>
-      <button id="nav-reporte" class="btn-nav" onclick="cambiarVista('seccion-reporte', 'nav-reporte')">📊 Reporte Mensual</button>
-      <button id="nav-cliente" class="btn-nav" onclick="cambiarVista('modal-cliente', 'nav-cliente')">➕ Cliente / Sitio</button>
-      <button id="nav-admin" class="btn-nav" style="grid-column: span 2;" onclick="cambiarVista('modal-gestion', 'nav-admin'); cargarAdminClientes();">⚙️ Administrar Clientes / Sitios</button>
-    </div>
-
-    <!-- SECCIÓN: NUEVA ORDEN DE TRABAJO -->
-    <div id="seccion-nueva-ot" class="card vista-seccion">
-      <h2 id="titulo-form-ot">📋 Nueva Orden de Trabajo</h2>
-      
-      <label>Cliente / Razón Social</label>
-      <select id="select-cliente" onchange="cargarSitios()"></select>
-
-      <label>Sitio / Sucursal</label>
-      <select id="select-sitio"></select>
-
-      <label>Categoría del Servicio</label>
-      <select id="input-cat">
-        <option>CCTV & Mantenimiento de Redes</option>
-        <option>Mantenimiento Preventivo</option>
-        <option>Mantenimiento Correctivo</option>
-        <option>Electricidad & Seguridad</option>
+    <div class="user-box">
+      <span>👤 Usuario:</span>
+      <select id="select-usuario-activo" onchange="cambiarUsuarioActivo()">
+        <option value="Admin">Admin</option>
+        <option value="Técnico 1">Técnico 1</option>
+        <option value="Técnico 2">Técnico 2</option>
+        <option value="Técnico 3">Técnico 3</option>
+        <option value="Oficina">Oficina</option>
       </select>
-
-      <label>Descripción del Problema / Necesidad</label>
-      <textarea id="input-problema" placeholder="Detalla la falla acontecida..."></textarea>
-
-      <button id="btn-guardar-ot" class="btn" onclick="crearOActualizarOrden()">1. REGISTRAR SOLICITUD</button>
-      <button id="btn-cancelar-edit" class="btn btn-secondary hidden" onclick="cancelarEdicion()">Cancelar Edición</button>
     </div>
-
-    <!-- SECCIÓN: SOLICITUDES PENDIENTES DE CIERRE -->
-    <div id="seccion-pendientes" class="card vista-seccion hidden" style="border:2px solid #f1c40f;">
-      <h2>⏳ Órdenes Pendientes de Cierre</h2>
-      <div id="container-pendientes">Cargando pendientes...</div>
-    </div>
-
-    <!-- SECCIÓN: REPORTE MENSUAL PARA FACTURACIÓN -->
-    <div id="seccion-reporte" class="card vista-seccion hidden">
-      <h2>📊 Consolidado Mensual de Servicios</h2>
-      
-      <label>Seleccionar Cliente</label>
-      <select id="reporte-select-cliente"></select>
-
-      <div style="display:flex; gap:10px;">
-        <div style="flex:1;">
-          <label>Mes</label>
-          <select id="reporte-mes">
-            <option value="01">Enero</option>
-            <option value="02">Febrero</option>
-            <option value="03">Marzo</option>
-            <option value="04">Abril</option>
-            <option value="05">Mayo</option>
-            <option value="06">Junio</option>
-            <option value="07">Julio</option>
-            <option value="08">Agosto</option>
-            <option value="09">Septiembre</option>
-            <option value="10">Octubre</option>
-            <option value="11">Noviembre</option>
-            <option value="12">Diciembre</option>
-          </select>
-        </div>
-        <div style="flex:1;">
-          <label>Año</label>
-          <input type="number" id="reporte-anio" value="2026">
-        </div>
-      </div>
-
-      <button class="btn" onclick="generarReporteMensual()">🔎 GENERAR INFORME</button>
-
-      <div id="resultado-reporte" class="hidden">
-        <div id="resumen-box" class="summary-box"></div>
-        <div style="overflow-x:auto;">
-          <table class="report-table">
-            <thead>
-              <tr>
-                <th>OT</th>
-                <th>Fecha</th>
-                <th>Sitio</th>
-                <th>Tareas / Insumos</th>
-                <th>🔩 Repuestos / 🚗 Traslado (Interno)</th>
-              </tr>
-            </thead>
-            <tbody id="tabla-reporte-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- SECCIÓN: AGREGAR CLIENTE O SITIO -->
-    <div id="modal-cliente" class="card vista-seccion hidden" style="border:2px solid var(--primary);">
-      <h2>➕ Dar de Alta Cliente / Sitio</h2>
-      <label>Razón Social / Nombre del Cliente *</label>
-      <input type="text" id="new-client-name" placeholder="Ej: Transportes del Sur S.A.">
-      <label>CUIT / Identificación Fiscal</label>
-      <input type="text" id="new-client-cuit" placeholder="Ej: 30-12345678-9">
-      <label>Email para Notificaciones *</label>
-      <input type="email" id="new-client-email" placeholder="contacto@cliente.com">
-      <label>Teléfono de Contacto (ej: 54911...)</label>
-      <input type="text" id="new-client-phone" placeholder="Ej: 5491112345678">
-      <button class="btn btn-success" onclick="guardarCliente()">GUARDAR CLIENTE</button>
-      
-      <hr style="margin:20px 0; border:0; border-top:1px solid #ccc;">
-
-      <h2>🏢 Agregar Sitio a Cliente Existente</h2>
-      <label>Selecciona el Cliente *</label>
-      <select id="modal-select-cliente"></select>
-      <label>Nombre del Sitio / Sucursal *</label>
-      <input type="text" id="new-site-name" placeholder="Ej: Depósito Central">
-      <label>Dirección Completa *</label>
-      <input type="text" id="new-site-address" placeholder="Ej: Av. Rivadavia 1234">
-      <button class="btn btn-secondary" onclick="guardarSitio()">GUARDAR SITIO</button>
-    </div>
-
-    <!-- SECCIÓN: GESTIÓN DE EDICIÓN Y ELIMINACIÓN FILTRADA -->
-    <div id="modal-gestion" class="card vista-seccion hidden">
-      <h2>⚙️ Administrar Clientes y Sus Sitios</h2>
-      
-      <label>Seleccionar Cliente a Gestionar</label>
-      <select id="admin-select-cliente" onchange="cargarAdminSitiosFiltrados()"></select>
-
-      <div id="detalle-cliente-seleccionado" style="margin-top:15px; background:#f8f9fa; padding:12px; border-radius:8px;"></div>
-      
-      <h2 style="margin-top:20px;">🏢 Sitios Pertenecientes a este Cliente</h2>
-      <div id="lista-sitios-filtrados"></div>
-    </div>
-
-    <!-- SECCIÓN: CIERRE DE ORDEN -->
-    <div id="cierre-card" class="card hidden">
-      <h2>✔ Finalizar Tarea y Emitir Comprobante</h2>
-      <p><b>OT Activa:</b> <span id="ot-num-badge" class="badge"></span></p>
-
-      <label>Tareas Realizadas / Solución Aplicada *</label>
-      <textarea id="input-tareas" placeholder="Detalla el trabajo efectuado en sitio..."></textarea>
-
-      <label>Materiales / Insumos Utilizados (Visible para Cliente)</label>
-      <input type="text" id="input-insumos" placeholder="Ej: 4x RJ45 Cat6, 2m Cable PatchCord">
-
-      <!-- CAMPOS INTERNOS PARA FACTURACIÓN -->
-      <div style="background:#fff8e7; padding:12px; border-radius:8px; border:1px solid #ffe0b2; margin-top:15px;">
-        <span class="internal-tag">🔒 USO INTERNO DE FACTURACIÓN (No sale en PDF del cliente)</span>
-        
-        <label style="margin-top:5px; color:#b78103;">🔩 Repuestos Utilizados</label>
-        <input type="text" id="input-repuestos" placeholder="Ej: 1x Camara IP Dahua 2MP, 1x Fuente 12V 2A">
-
-        <label style="color:#b78103;">🚗 Gastos de Traslado / Viáticos</label>
-        <input type="text" id="input-traslado" placeholder="Ej: Combustible $12.000 / Peajes $2.400">
-      </div>
-
-      <label>Nombre del Cliente que Recibe *</label>
-      <input type="text" id="input-firmante" placeholder="Ej: María López">
-
-      <label>DNI / Identificación *</label>
-      <input type="text" id="input-dni" placeholder="Ej: 32.456.789">
-
-      <button class="btn btn-success" onclick="finalizarOrden()">2. GUARDAR Y FINALIZAR</button>
-    </div>
-
-    <!-- ACCIONES POST-COMPROBANTE -->
-    <div id="exito-card" class="card hidden">
-      <h2 style="color: #27ae60;">🎉 ¡Orden Finalizada con Éxito!</h2>
-      <button class="btn btn-wa" onclick="compartirPDFWhatsApp()">📄 ENVIAR PDF OFICIAL PNZ TECH POR WHATSAPP</button>
-      <button class="btn btn-secondary" onclick="enviarTextoWhatsApp()">💬 Enviar Solo Resumen de Texto por WhatsApp</button>
-      <button class="btn" style="background:#34495e;" onclick="nuevaCaptura()">➕ Crear Nueva Orden</button>
-    </div>
-
   </div>
 
-  <script>
-    // CREDENCIALES OFICIALES DE SUPABASE PNZ TECH:
-    const DEFAULT_URL = 'https://ebiqkyinlachaoyafyin.supabase.co'; 
-    const DEFAULT_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImViaXFreWlubGFjaGFveWFmeWluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUwMTc4MjksImV4cCI6MjEwMDU5MzgyOX0.OZ141ZXb_qKRlKmydYJHplqMc6s6cMFbrr4odHlpBoM';
+  <!-- NAVEGACIÓN -->
+  <div class="nav-grid">
+    <button id="nav-nueva" class="btn-nav active" onclick="cambiarVista('seccion-nueva-ot', 'nav-nueva')">📋 Nueva OT</button>
+    <button id="nav-pendientes" class="btn-nav" onclick="cambiarVista('seccion-pendientes', 'nav-pendientes'); mostrarPendientes();">⏳ Activas (<span id="count-pending">0</span>)</button>
+    <button id="nav-reporte" class="btn-nav" onclick="cambiarVista('seccion-reporte', 'nav-reporte')">📊 Reportes</button>
+    <button id="nav-cliente" class="btn-nav" onclick="cambiarVista('modal-cliente', 'nav-cliente')">➕ Alta</button>
+    <button id="nav-admin" class="btn-nav" onclick="cambiarVista('modal-gestion', 'nav-admin'); cargarAdminClientes();">⚙️ Admin</button>
+  </div>
 
-    let _supabase, clientList = [], currentOT = null, editOTId = null, clienteTelefonoActual = "";
+  <!-- SECCIÓN: NUEVA / EDITAR OT -->
+  <div id="seccion-nueva-ot" class="card vista-seccion">
+    <h2 id="titulo-form-ot">📋 Nueva Orden de Trabajo</h2>
 
-    function cambiarVista(idSeccion, idBtn) {
-      document.querySelectorAll('.vista-seccion').forEach(el => el.classList.add('hidden'));
-      document.querySelectorAll('.btn-nav').forEach(btn => btn.classList.remove('active'));
+    <label>Cliente / Razón Social *</label>
+    <select id="select-cliente" onchange="cargarSitios()"></select>
 
-      document.getElementById(idSeccion).classList.remove('hidden');
-      document.getElementById(idBtn).classList.add('active');
-    }
+    <label>Sitio / Sucursal *</label>
+    <div class="inline-row">
+      <select id="select-sitio"></select>
+      <button type="button" class="btn btn-sm btn-outline" onclick="abrirModalSitioRapido()">+ Nuevo Sitio</button>
+    </div>
 
-    async function iniciarApp() {
-      try {
-        _supabase = window.supabase.createClient(DEFAULT_URL, DEFAULT_KEY);
-        await cargarClientes();
-        await actualizarContadorPendientes();
-        
-        const mesActual = String(new Date().getMonth() + 1).padStart(2, '0');
-        document.getElementById('reporte-mes').value = mesActual;
-      } catch (err) {
-        console.error("Error inicial:", err);
-      }
-    }
+    <div class="inline-row" style="margin-top: 4px; align-items: flex-end;">
+      <div style="flex:1;">
+        <label>Categoría del Servicio</label>
+        <select id="input-cat">
+          <option>CCTV & Mantenimiento de Redes</option>
+          <option>Mantenimiento Preventivo</option>
+          <option>Mantenimiento Correctivo</option>
+          <option>Electricidad & Seguridad</option>
+          <option>Soporte Remoto / Configuración</option>
+        </select>
+      </div>
+      <div style="flex:1;">
+        <label>Asignar a Técnico</label>
+        <select id="input-asignado">
+          <option value="Sin asignar">Sin asignar</option>
+          <option value="Técnico 1">Técnico 1</option>
+          <option value="Técnico 2">Técnico 2</option>
+          <option value="Técnico 3">Técnico 3</option>
+          <option value="Admin">Admin</option>
+          <option value="Oficina">Oficina</option>
+        </select>
+      </div>
+    </div>
 
-    async function cargarClientes() {
-      try {
-        const { data: clientes, error } = await _supabase.from('clientes').select('*').order('razon_social', { ascending: true });
-        if (error) throw error;
+    <label>Descripción del Problema / Solicitud *</label>
+    <textarea id="input-problema" placeholder="Detalla la falla acontecida o tarea solicitada..."></textarea>
 
-        clientList = clientes || [];
-        const selMain = document.getElementById('select-cliente');
-        const selModal = document.getElementById('modal-select-cliente');
-        const selReporte = document.getElementById('reporte-select-cliente');
+    <button id="btn-guardar-ot" class="btn" onclick="crearOActualizarOrden()">1. REGISTRAR SOLICITUD</button>
+    <button id="btn-cancelar-edit" class="btn btn-secondary hidden" onclick="cancelarEdicion()">Cancelar Edición</button>
+  </div>
 
-        if (clientList.length === 0) {
-          selMain.innerHTML = '<option value="">(Sin clientes cargados)</option>';
-          selModal.innerHTML = '<option value="">(Sin clientes)</option>';
-          selReporte.innerHTML = '<option value="">(Sin clientes)</option>';
-        } else {
-          const optionsHtml = clientList.map(c => `<option value="${c.id}">${c.razon_social}</option>`).join('');
-          selMain.innerHTML = optionsHtml;
-          selModal.innerHTML = optionsHtml;
-          selReporte.innerHTML = optionsHtml;
-          cargarSitios();
-        }
-      } catch (err) {
-        console.error("Error al cargar clientes:", err);
-      }
-    }
+  <!-- SECCIÓN: ÓRDENES ACTIVAS (PENDIENTES Y EN PROCESO) -->
+  <div id="seccion-pendientes" class="card vista-seccion hidden">
+    <h2>⏳ Órdenes Activas (Pendientes y En Proceso)</h2>
+    <div class="filter-bar">
+      <select id="filtro-estado" onchange="mostrarPendientes()">
+        <option value="ACTIVAS">Pendientes y En Proceso</option>
+        <option value="Pendiente">Solo Pendientes</option>
+        <option value="En Proceso">Solo En Proceso</option>
+      </select>
+      <select id="filtro-tecnico" onchange="mostrarPendientes()">
+        <option value="TODOS">Todos los técnicos</option>
+        <option value="Sin asignar">Sin asignar</option>
+        <option value="Técnico 1">Técnico 1</option>
+        <option value="Técnico 2">Técnico 2</option>
+        <option value="Técnico 3">Técnico 3</option>
+        <option value="Admin">Admin</option>
+        <option value="Oficina">Oficina</option>
+      </select>
+    </div>
+    <div id="container-pendientes">Cargando órdenes...</div>
+  </div>
 
-    async function cargarSitios() {
-      try {
-        const clienteId = document.getElementById('select-cliente').value;
-        const sel = document.getElementById('select-sitio');
+  <!-- SECCIÓN: REPORTE MENSUAL -->
+  <div id="seccion-reporte" class="card vista-seccion hidden">
+    <h2>📊 Consolidado Mensual para Facturación</h2>
 
-        if (!clienteId) {
-          sel.innerHTML = '<option value="">(Sin sitio)</option>';
-          return;
-        }
+    <label>Seleccionar Cliente</label>
+    <select id="reporte-select-cliente"></select>
 
-        const { data: sitios } = await _supabase.from('sitios').select('*').eq('cliente_id', clienteId);
-        if (!sitios || sitios.length === 0) {
-          sel.innerHTML = '<option value="">(Agrega un sitio para este cliente)</option>';
-          return;
-        }
+    <div class="inline-row">
+      <div style="flex:1;">
+        <label>Mes</label>
+        <select id="reporte-mes">
+          <option value="01">Enero</option><option value="02">Febrero</option>
+          <option value="03">Marzo</option><option value="04">Abril</option>
+          <option value="05">Mayo</option><option value="06">Junio</option>
+          <option value="07">Julio</option><option value="08">Agosto</option>
+          <option value="09">Septiembre</option><option value="10">Octubre</option>
+          <option value="11">Noviembre</option><option value="12">Diciembre</option>
+        </select>
+      </div>
+      <div style="flex:1;">
+        <label>Año</label>
+        <input type="number" id="reporte-anio" value="2026">
+      </div>
+    </div>
 
-        sel.innerHTML = sitios.map(s => `<option value="${s.id}">${s.nombre_sitio} - ${s.direccion}</option>`).join('');
-      } catch (err) {
-        console.error("Error al cargar sitios:", err);
-      }
-    }
+    <button class="btn" onclick="generarReporteMensual()">🔎 GENERAR INFORME</button>
 
-    // ⚙️ GESTIÓN FILTRADA POR CLIENTE SELECCIONADO
-    async function cargarAdminClientes() {
-      const selAdmin = document.getElementById('admin-select-cliente');
-      if (clientList.length === 0) {
-        selAdmin.innerHTML = '<option value="">(Sin clientes)</option>';
-        document.getElementById('detalle-cliente-seleccionado').innerHTML = '';
-        document.getElementById('lista-sitios-filtrados').innerHTML = '';
-        return;
-      }
+    <div id="resultado-reporte" class="hidden">
+      <div id="resumen-box" class="summary-box"></div>
+      <div style="overflow-x:auto;">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>OT</th>
+              <th>Fecha</th>
+              <th>Sitio / Técnico</th>
+              <th>Tareas / Insumos</th>
+              <th>🔒 Repuestos / Traslado</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-reporte-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
-      selAdmin.innerHTML = clientList.map(c => `<option value="${c.id}">${c.razon_social}</option>`).join('');
-      cargarAdminSitiosFiltrados();
-    }
+  <!-- SECCIÓN: ALTA DE CLIENTE O SITIO -->
+  <div id="modal-cliente" class="card vista-seccion hidden">
+    <h2>➕ Dar de Alta Cliente</h2>
+    <label>Razón Social / Nombre del Cliente *</label>
+    <input type="text" id="new-client-name" placeholder="Ej: Transportes del Sur S.A.">
+    <label>CUIT / Identificación Fiscal</label>
+    <input type="text" id="new-client-cuit" placeholder="Ej: 30-12345678-9">
+    <label>Email para Notificaciones *</label>
+    <input type="email" id="new-client-email" placeholder="contacto@cliente.com">
+    <label>Teléfono de Contacto (ej: 549341...)</label>
+    <input type="text" id="new-client-phone" placeholder="Ej: 5493411234567">
+    <button class="btn btn-success" onclick="guardarCliente()">GUARDAR CLIENTE</button>
 
-    async function cargarAdminSitiosFiltrados() {
-      const clienteId = document.getElementById('admin-select-cliente').value;
-      const cliente = clientList.find(c => c.id === clienteId);
-      
-      const divDetalle = document.getElementById('detalle-cliente-seleccionado');
-      const divSitios = document.getElementById('lista-sitios-filtrados');
+    <hr style="margin:20px 0; border:0; border-top:1px solid var(--border);">
 
-      if (!cliente) {
-        divDetalle.innerHTML = '';
-        divSitios.innerHTML = '';
-        return;
-      }
+    <h2>🏢 Agregar Sitio a Cliente Existente</h2>
+    <label>Selecciona el Cliente *</label>
+    <select id="modal-select-cliente"></select>
+    <label>Nombre del Sitio / Sucursal *</label>
+    <input type="text" id="new-site-name" placeholder="Ej: Depósito Central">
+    <label>Dirección Completa *</label>
+    <input type="text" id="new-site-address" placeholder="Ej: Av. Rivadavia 1234">
+    <button class="btn btn-secondary" onclick="guardarSitio()">GUARDAR SITIO</button>
+  </div>
 
-      // 1. Mostrar Ficha y Edición del Cliente Seleccionado
-      divDetalle.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <b>${cliente.razon_social}</b>
-          <div>
-            <button class="btn btn-warning" style="padding:4px 8px; font-size:0.8rem; width:auto; margin:0;" onclick="toggleEditCliente('${cliente.id}')">✏️ Editar Cliente</button>
-            <button class="btn btn-danger" style="padding:4px 8px; font-size:0.8rem; width:auto; margin:0;" onclick="eliminarCliente('${cliente.id}', '${cliente.razon_social}')">🗑️ Eliminar</button>
-          </div>
-        </div>
-        <div style="font-size:0.85rem; color:#555; margin-top:5px;">
-          📞 Teléfono: ${cliente.telefono || 'Sin registrar'}<br>
-          ✉️ Email: ${cliente.email_contacto || 'Sin registrar'}
-        </div>
-        <div id="edit-form-${cliente.id}" class="hidden" style="margin-top:10px; background:#fff; padding:10px; border-radius:6px; border:1px solid #cbd5e1;">
-          <label style="margin-top:0;">Teléfono de Contacto</label>
-          <input type="text" id="edit-phone-${cliente.id}" value="${cliente.telefono || ''}">
-          <label>Email para Notificaciones</label>
-          <input type="email" id="edit-email-${cliente.id}" value="${cliente.email_contacto || ''}">
-          <button class="btn btn-success" style="padding:8px; font-size:0.85rem; margin-top:8px;" onclick="guardarEdicionCliente('${cliente.id}')">Guardar Cambios</button>
-        </div>
-      `;
+  <!-- SECCIÓN: ADMIN CLIENTES Y SITIOS FILTRADOS -->
+  <div id="modal-gestion" class="card vista-seccion hidden">
+    <h2>⚙️ Administrar Clientes y Sus Sitios</h2>
+    <label>Seleccionar Cliente a Gestionar</label>
+    <select id="admin-select-cliente" onchange="cargarAdminSitiosFiltrados()"></select>
+    <div id="detalle-cliente-seleccionado" style="margin-top:12px; background:#f8fafc; padding:12px; border-radius:8px;"></div>
+    <h2 style="margin-top:18px;">🏢 Sitios de este Cliente</h2>
+    <div id="lista-sitios-filtrados"></div>
+  </div>
 
-      // 2. Cargar Sitios Exclusivos de este Cliente
-      const { data: sitios, error } = await _supabase.from('sitios').select('*').eq('cliente_id', clienteId);
+  <!-- SECCIÓN: CIERRE DE ORDEN -->
+  <div id="cierre-card" class="card hidden">
+    <h2>✔ Finalizar Tarea y Emitir Comprobante</h2>
+    <p style="margin:0 0 8px 0;"><b>OT Activa:</b> <span id="ot-num-badge" class="badge badge-proceso"></span></p>
 
-      if (error || !sitios || sitios.length === 0) {
-        divSitios.innerHTML = '<p style="font-size:0.85rem; color:#7f8c8d; margin-top:10px;">Este cliente no tiene sitios/sucursales asociadas.</p>';
-        return;
-      }
+    <label>Tareas Realizadas / Solución Aplicada *</label>
+    <textarea id="input-tareas" placeholder="Detalla el trabajo efectuado en sitio..."></textarea>
 
-      divSitios.innerHTML = sitios.map(s => `
-        <div class="list-item">
-          <span><b>${s.nombre_sitio}</b> (${s.direccion})</span>
-          <button class="btn btn-danger" onclick="eliminarSitio('${s.id}', '${s.nombre_sitio}')">Eliminar Sitio</button>
-        </div>
-      `).join('');
-    }
+    <label>Materiales / Insumos Utilizados (Visible para Cliente)</label>
+    <input type="text" id="input-insumos" placeholder="Ej: 4x RJ45 Cat6, 2m Cable PatchCord">
 
-    function toggleEditCliente(id) {
-      document.getElementById(`edit-form-${id}`).classList.toggle('hidden');
-    }
+    <div class="internal-box">
+      <span class="internal-tag">🔒 USO INTERNO DE FACTURACIÓN (No sale en PDF del cliente)</span>
+      <label style="margin-top:4px; color:#92400e;">🔩 Repuestos Utilizados</label>
+      <input type="text" id="input-repuestos" placeholder="Ej: 1x Cámara IP Dahua 2MP, 1x Fuente 12V">
+      <label style="color:#92400e;">🚗 Gastos de Traslado / Viáticos</label>
+      <input type="text" id="input-traslado" placeholder="Ej: Combustible $12.000 / Peajes $2.400">
+    </div>
 
-    async function guardarEdicionCliente(id) {
-      const nuevoTelefono = document.getElementById(`edit-phone-${id}`).value.trim();
-      const nuevoEmail = document.getElementById(`edit-email-${id}`).value.trim();
+    <label>Nombre del Cliente que Recibe *</label>
+    <input type="text" id="input-firmante" placeholder="Ej: María López">
+    <label>DNI / Identificación *</label>
+    <input type="text" id="input-dni" placeholder="Ej: 32.456.789">
 
-      const { error } = await _supabase.from('clientes').update({
-        telefono: nuevoTelefono,
-        email_contacto: nuevoEmail
-      }).eq('id', id);
+    <button class="btn btn-success" onclick="finalizarOrden()">2. GUARDAR Y FINALIZAR</button>
+    <button class="btn btn-secondary" onclick="cancelarCierre()">Volver a Activas</button>
+  </div>
 
-      if (error) return alert("Error al actualizar: " + error.message);
+  <!-- SECCIÓN: ÉXITO POST-CIERRE -->
+  <div id="exito-card" class="card hidden">
+    <h2 style="color: var(--success);">🎉 ¡Orden Finalizada con Éxito!</h2>
+    <button class="btn btn-wa" onclick="compartirPDFWhatsApp()">📄 ENVIAR PDF OFICIAL PNZ TECH POR WHATSAPP</button>
+    <button class="btn btn-secondary" onclick="enviarTextoWhatsApp()">💬 Enviar Solo Resumen de Texto</button>
+    <button class="btn" style="background:#334155;" onclick="volverAlInicio()">➕ Volver al Inicio</button>
+  </div>
 
-      alert("¡Datos del cliente actualizados!");
+</div>
+
+<!-- MODAL RÁPIDO: ALTA DE SITIO DESDE NUEVA OT -->
+<div id="modal-sitio-rapido" class="modal-backdrop hidden">
+  <div class="modal-content">
+    <h2>🏢 Nuevo Sitio Rápido</h2>
+    <p id="modal-sitio-cliente-label" style="font-size:0.85rem; color:var(--muted); margin-top:0;"></p>
+    <label>Nombre del Sitio / Sucursal *</label>
+    <input type="text" id="quick-site-name" placeholder="Ej: Sucursal Centro">
+    <label>Dirección Completa *</label>
+    <input type="text" id="quick-site-address" placeholder="Ej: San Martín 1500">
+    <div class="inline-row" style="margin-top:14px;">
+      <button class="btn btn-success" style="margin-top:0;" onclick="guardarSitioRapido()">Guardar y Seleccionar</button>
+      <button class="btn btn-secondary" style="margin-top:0;" onclick="cerrarModalSitioRapido()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: BITÁCORA DE AVANCES Y ETAPAS -->
+<div id="modal-avances" class="modal-backdrop hidden">
+  <div class="modal-content">
+    <h2 id="avances-titulo">📝 Avances de la OT</h2>
+    <label>Etapa / Estado</label>
+    <select id="avance-etapa">
+      <option value="Diagnóstico">Diagnóstico</option>
+      <option value="En Proceso">En Proceso</option>
+      <option value="Esperando Repuesto">Esperando Repuesto</option>
+      <option value="Observación Interna">Observación Interna</option>
+    </select>
+    <label>Observación / Avance *</label>
+    <textarea id="avance-texto" placeholder="Ej: Se revisó el DVR, fuente quemada. Se solicita repuesto..."></textarea>
+    <button class="btn btn-success" onclick="guardarAvance()">➕ Registrar Avance</button>
+
+    <h2 style="margin-top:18px; font-size:0.95rem;">Historial de Etapas</h2>
+    <div id="lista-avances" class="timeline">Cargando...</div>
+
+    <button class="btn btn-secondary" onclick="cerrarModalAvances()">Cerrar</button>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_URL = 'https://ebiqkyinlachaoyafyin.supabase.co';
+  const DEFAULT_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImViaXFreWlubGFjaGFveWFmeWluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUwMTc4MjksImV4cCI6MjEwMDU5MzgyOX0.OZ141ZXb_qKRlKmydYJHplqMc6s6cMFbrr4odHlpBoM';
+
+  let _supabase, clientList = [], currentOT = null, editOTId = null, avanceOTId = null, clienteTelefonoActual = "";
+  let usuarioActivo = localStorage.getItem('pnz_usuario') || 'Admin';
+
+  function cambiarVista(idSeccion, idBtn) {
+    document.querySelectorAll('.vista-seccion').forEach(el => el.classList.add('hidden'));
+    document.getElementById('cierre-card').classList.add('hidden');
+    document.getElementById('exito-card').classList.add('hidden');
+    document.querySelectorAll('.btn-nav').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(idSeccion).classList.remove('hidden');
+    if (idBtn) document.getElementById(idBtn).classList.add('active');
+  }
+
+  function cambiarUsuarioActivo() {
+    usuarioActivo = document.getElementById('select-usuario-activo').value;
+    localStorage.setItem('pnz_usuario', usuarioActivo);
+  }
+
+  function setStatus(online, msg) {
+    const el = document.getElementById('conn-status');
+    el.innerText = msg || (online ? '🟢 En Línea' : '🔴 Sin Conexión');
+    el.className = online ? 'status-pill' : 'status-pill offline';
+  }
+
+  async function iniciarApp() {
+    document.getElementById('select-usuario-activo').value = usuarioActivo;
+    const mesActual = String(new Date().getMonth() + 1).padStart(2, '0');
+    document.getElementById('reporte-mes').value = mesActual;
+    document.getElementById('reporte-anio').value = new Date().getFullYear();
+
+    try {
+      _supabase = window.supabase.createClient(DEFAULT_URL, DEFAULT_KEY);
       await cargarClientes();
-      cargarAdminClientes();
+      await actualizarContadorPendientes();
+      setStatus(true, '🟢 En Línea');
+    } catch (err) {
+      setStatus(false, '🔴 Error Supabase');
+      console.error("Error inicial:", err);
+    }
+  }
+
+  async function cargarClientes() {
+    const { data: clientes, error } = await _supabase.from('clientes').select('*').order('razon_social', { ascending: true });
+    if (error) {
+      setStatus(false, '🔴 Error de Lectura');
+      console.error(error);
+      return;
+    }
+    setStatus(true, '🟢 En Línea');
+    clientList = clientes || [];
+    const html = clientList.length === 0
+      ? '<option value="">(Sin clientes cargados)</option>'
+      : clientList.map(c => `<option value="${c.id}">${c.razon_social}</option>`).join('');
+
+    document.getElementById('select-cliente').innerHTML = html;
+    document.getElementById('modal-select-cliente').innerHTML = html;
+    document.getElementById('reporte-select-cliente').innerHTML = html;
+    await cargarSitios();
+  }
+
+  async function cargarSitios(sitioIdASeleccionar = null) {
+    const clienteId = document.getElementById('select-cliente').value;
+    const sel = document.getElementById('select-sitio');
+    if (!clienteId) { sel.innerHTML = '<option value="">(Sin sitio)</option>'; return; }
+
+    const { data: sitios, error } = await _supabase.from('sitios').select('*').eq('cliente_id', clienteId).order('nombre_sitio', { ascending: true });
+    if (error) { console.error(error); return; }
+
+    if (!sitios || sitios.length === 0) {
+      sel.innerHTML = '<option value="">(Sin sitios - Tocá "+ Nuevo Sitio")</option>';
+      return;
+    }
+    sel.innerHTML = sitios.map(s => `<option value="${s.id}">${s.nombre_sitio} - ${s.direccion}</option>`).join('');
+    if (sitioIdASeleccionar) sel.value = sitioIdASeleccionar;
+  }
+
+  // Modal rápido de alta de sitio desde la OT
+  function abrirModalSitioRapido() {
+    const clienteId = document.getElementById('select-cliente').value;
+    const cliente = clientList.find(c => c.id === clienteId);
+    if (!cliente) return alert("Primero selecciona un cliente.");
+
+    document.getElementById('modal-sitio-cliente-label').innerText = `Cliente: ${cliente.razon_social}`;
+    document.getElementById('quick-site-name').value = '';
+    document.getElementById('quick-site-address').value = '';
+    document.getElementById('modal-sitio-rapido').classList.remove('hidden');
+  }
+
+  function cerrarModalSitioRapido() {
+    document.getElementById('modal-sitio-rapido').classList.add('hidden');
+  }
+
+  async function guardarSitioRapido() {
+    const clienteId = document.getElementById('select-cliente').value;
+    const name = document.getElementById('quick-site-name').value.trim();
+    const address = document.getElementById('quick-site-address').value.trim();
+    if (!clienteId || !name || !address) return alert("Completa nombre y dirección del sitio.");
+
+    const { data, error } = await _supabase.from('sitios').insert([{
+      cliente_id: clienteId,
+      nombre_sitio: name,
+      direccion: address
+    }]).select();
+
+    if (error) return alert("Error al guardar sitio: " + error.message);
+
+    cerrarModalSitioRapido();
+    await cargarSitios(data[0].id);
+  }
+
+  // Órdenes Activas + Filtros
+  async function actualizarContadorPendientes() {
+    const { data, error } = await _supabase.from('ordenes_trabajo').select('id').in('estado', ['Pendiente', 'En Proceso']);
+    if (!error) document.getElementById('count-pending').innerText = (data || []).length;
+  }
+
+  async function mostrarPendientes() {
+    const filtroEstado = document.getElementById('filtro-estado').value;
+    const filtroTecnico = document.getElementById('filtro-tecnico').value;
+
+    let query = _supabase
+      .from('ordenes_trabajo')
+      .select('*, clientes(razon_social), sitios(nombre_sitio, direccion)')
+      .order('fecha_recepcion', { ascending: false });
+
+    if (filtroEstado === 'ACTIVAS') query = query.in('estado', ['Pendiente', 'En Proceso']);
+    else query = query.eq('estado', filtroEstado);
+
+    if (filtroTecnico !== 'TODOS') query = query.eq('tecnico_asignado', filtroTecnico);
+
+    const { data: ordenes, error } = await query;
+    const container = document.getElementById('container-pendientes');
+    if (error) { container.innerHTML = `<p style="color:var(--accent);">Error al cargar: ${error.message}</p>`; return; }
+    if (!ordenes || ordenes.length === 0) {
+      container.innerHTML = '<p style="color:var(--muted);">No hay órdenes para este filtro.</p>';
+      return;
     }
 
-    async function eliminarCliente(id, nombre) {
-      if (!confirm(`¿Seguro que deseas eliminar al cliente "${nombre}"?`)) return;
-      await _supabase.from('clientes').delete().eq('id', id);
-      await cargarClientes();
-      cargarAdminClientes();
-    }
-
-    async function eliminarSitio(id, nombre) {
-      if (!confirm(`¿Seguro que deseas eliminar el sitio "${nombre}"?`)) return;
-      await _supabase.from('sitios').delete().eq('id', id);
-      cargarAdminSitiosFiltrados();
-    }
-
-    async function actualizarContadorPendientes() {
-      try {
-        const { data } = await _supabase.from('ordenes_trabajo').select('id').eq('estado', 'Pendiente');
-        document.getElementById('count-pending').innerText = (data || []).length;
-      } catch(e) {}
-    }
-
-    async function mostrarPendientes() {
-      const { data: pendientes } = await _supabase
-        .from('ordenes_trabajo')
-        .select('*, clientes(razon_social), sitios(nombre_sitio, direccion)')
-        .eq('estado', 'Pendiente')
-        .order('fecha_recepcion', { ascending: false });
-
-      const container = document.getElementById('container-pendientes');
-
-      if (!pendientes || pendientes.length === 0) {
-        container.innerHTML = '<p>🎉 No hay solicitudes pendientes de cierre.</p>';
-        return;
-      }
-
-      container.innerHTML = pendientes.map(ot => `
-        <div class="ot-card-pending">
-          <div style="display:flex; justify-content:space-between;">
-            <b style="color:var(--accent);">${ot.numero_correlativo}</b>
-            <span class="badge badge-pending">PENDIENTE</span>
+    container.innerHTML = ordenes.map(ot => {
+      const enProc = ot.estado === 'En Proceso';
+      const badgeCls = enProc ? 'badge-proceso' : 'badge-pendiente';
+      return `
+        <div class="ot-card ${enProc ? 'en-proceso' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <b style="color:var(--primary);">${ot.numero_correlativo}</b>
+            <span class="badge ${badgeCls}">${ot.estado.toUpperCase()}</span>
           </div>
-          <div style="font-weight:bold; margin-top:5px;">${ot.clientes?.razon_social || 'Cliente'}</div>
-          <div style="font-size:0.85rem; color:#555;">📍 ${ot.sitios?.nombre_sitio || ''} (${ot.sitios?.direccion || ''})</div>
-          <div style="font-size:0.9rem; margin-top:6px; background:#f8f9fa; padding:6px; border-radius:4px;"><b>Problema:</b> ${ot.descripcion_problema}</div>
-          
+          <div style="font-weight:700; margin-top:4px;">${ot.clientes?.razon_social || 'Cliente'}</div>
+          <div class="ot-meta">📍 ${ot.sitios?.nombre_sitio || '-'} (${ot.sitios?.direccion || '-'})</div>
+          <div class="ot-meta">👷 Asignado: <b>${ot.tecnico_asignado || 'Sin asignar'}</b> ${ot.creado_por ? `• Cargó: ${ot.creado_por}` : ''}</div>
+          <div class="ot-desc"><b>Problema:</b> ${ot.descripcion_problema}</div>
           <div class="action-row">
+            <button class="btn btn-outline" onclick="abrirModalAvances('${ot.id}', '${ot.numero_correlativo}')">📝 Avances</button>
             <button class="btn btn-warning" onclick="editarSolicitud('${ot.id}')">✏️ Editar</button>
-            <button class="btn btn-success" onclick="seleccionarOTParaCierre('${ot.id}')">▶ Finalizar</button>
+            <button class="btn btn-success" onclick="seleccionarOTParaCierre('${ot.id}')">✔ Cerrar</button>
           </div>
         </div>
-      `).join('');
-    }
-
-    async function generarReporteMensual() {
-      const clienteId = document.getElementById('reporte-select-cliente').value;
-      const mes = document.getElementById('reporte-mes').value;
-      const anio = document.getElementById('reporte-anio').value;
-
-      if (!clienteId) return alert("Selecciona un cliente.");
-
-      const fechaInicio = `${anio}-${mes}-01T00:00:00`;
-      const fechaFin = `${anio}-${mes}-31T23:59:59`;
-
-      const { data: ordenes, error } = await _supabase
-        .from('ordenes_trabajo')
-        .select('*, sitios(nombre_sitio, direccion)')
-        .eq('cliente_id', clienteId)
-        .eq('estado', 'Completada')
-        .gte('fecha_fin', fechaInicio)
-        .lte('fecha_fin', fechaFin)
-        .order('fecha_fin', { ascending: true });
-
-      if (error) return alert("Error al consultar reporte: " + error.message);
-
-      const resBox = document.getElementById('resumen-box');
-      const tableBody = document.getElementById('tabla-reporte-body');
-      const divRes = document.getElementById('resultado-reporte');
-
-      if (!ordenes || ordenes.length === 0) {
-        resBox.innerHTML = `<b>Sin Registros:</b> No hay órdenes completadas para este cliente en el período ${mes}/${anio}.`;
-        tableBody.innerHTML = '';
-        divRes.classList.remove('hidden');
-        return;
-      }
-
-      resBox.innerHTML = `
-        <b>📌 Resumen del Período (${mes}/${anio}):</b><br>
-        • Total de Servicios Realizados: <b>${ordenes.length} órdenes</b>
       `;
+    }).join('');
+  }
 
-      tableBody.innerHTML = ordenes.map(ot => {
-        const fechaFmt = new Date(ot.fecha_fin).toLocaleDateString('es-AR');
-        return `
-          <tr>
-            <td><b>${ot.numero_correlativo}</b></td>
-            <td>${fechaFmt}</td>
-            <td>${ot.sitios?.nombre_sitio || 'N/A'}</td>
-            <td>
-              <b>Tareas:</b> ${ot.tareas_realizadas}<br>
-              ${ot.insumos_utilizados ? `<b>Insumos:</b> ${ot.insumos_utilizados}` : ''}
-            </td>
-            <td style="background:#fffde7;">
-              <b>Repuestos:</b> ${ot.repuestos_utilizados || '-'}<br>
-              <b>Traslado/Viáticos:</b> ${ot.gastos_traslado || '-'}
-            </td>
-          </tr>
-        `;
-      }).join('');
+  // Bitácora de Avances por Etapas
+  async function abrirModalAvances(otId, otNum) {
+    avanceOTId = otId;
+    document.getElementById('avances-titulo').innerText = `📝 Avances: ${otNum}`;
+    document.getElementById('avance-texto').value = '';
+    document.getElementById('modal-avances').classList.remove('hidden');
+    await cargarAvances();
+  }
 
-      divRes.classList.remove('hidden');
+  function cerrarModalAvances() {
+    document.getElementById('modal-avances').classList.add('hidden');
+    avanceOTId = null;
+  }
+
+  async function cargarAvances() {
+    const div = document.getElementById('lista-avances');
+    div.innerHTML = 'Cargando historial...';
+    const { data, error } = await _supabase
+      .from('ot_avances')
+      .select('*')
+      .eq('ot_id', avanceOTId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      div.innerHTML = `<p style="color:var(--accent); font-size:0.8rem;">Falta crear la tabla ot_avances en Supabase (ver paso SQL).</p>`;
+      return;
+    }
+    if (!data || data.length === 0) {
+      div.innerHTML = '<p style="color:var(--muted); font-size:0.85rem;">Sin avances registrados todavía.</p>';
+      return;
+    }
+    div.innerHTML = data.map(a => `
+      <div class="timeline-item">
+        <div class="timeline-head">
+          <span><b>${a.usuario}</b> • ${a.etapa}</span>
+          <span>${new Date(a.created_at).toLocaleString('es-AR')}</span>
+        </div>
+        <div>${a.observacion}</div>
+      </div>
+    `).join('');
+  }
+
+  async function guardarAvance() {
+    const etapa = document.getElementById('avance-etapa').value;
+    const observacion = document.getElementById('avance-texto').value.trim();
+    if (!observacion) return alert("Escribí una observación o avance.");
+
+    const { error } = await _supabase.from('ot_avances').insert([{
+      ot_id: avanceOTId,
+      usuario: usuarioActivo,
+      etapa: etapa,
+      observacion: observacion
+    }]);
+    if (error) return alert("Error al guardar avance: " + error.message);
+
+    // Si la etapa no es solo observación interna, marcar OT como En Proceso
+    if (etapa !== 'Observación Interna') {
+      await _supabase.from('ordenes_trabajo').update({ estado: 'En Proceso' }).eq('id', avanceOTId);
+      mostrarPendientes();
     }
 
-    async function editarSolicitud(otId) {
-      const { data: ot } = await _supabase.from('ordenes_trabajo').select('*').eq('id', otId).single();
-      if (!ot) return;
+    document.getElementById('avance-texto').value = '';
+    await cargarAvances();
+  }
 
-      editOTId = ot.id;
-      document.getElementById('select-cliente').value = ot.cliente_id;
-      await cargarSitios();
-      document.getElementById('select-sitio').value = ot.sitio_id;
-      document.getElementById('input-cat').value = ot.categoria_problema;
-      document.getElementById('input-problema').value = ot.descripcion_problema;
+  // Crear / Editar OT
+  async function editarSolicitud(otId) {
+    const { data: ot, error } = await _supabase.from('ordenes_trabajo').select('*').eq('id', otId).single();
+    if (error || !ot) return alert("No se pudo cargar la orden.");
 
-      document.getElementById('titulo-form-ot').innerText = "✏️ Editar Solicitud (" + ot.numero_correlativo + ")";
-      document.getElementById('btn-guardar-ot').innerText = "GUARDAR CAMBIOS EN LA SOLICITUD";
-      document.getElementById('btn-cancelar-edit').classList.remove('hidden');
+    editOTId = ot.id;
+    document.getElementById('select-cliente').value = ot.cliente_id;
+    await cargarSitios(ot.sitio_id);
+    document.getElementById('input-cat').value = ot.categoria_problema;
+    document.getElementById('input-asignado').value = ot.tecnico_asignado || 'Sin asignar';
+    document.getElementById('input-problema').value = ot.descripcion_problema;
 
-      cambiarVista('seccion-nueva-ot', 'nav-nueva');
-    }
+    document.getElementById('titulo-form-ot').innerText = `✏️ Editar Solicitud (${ot.numero_correlativo})`;
+    document.getElementById('btn-guardar-ot').innerText = "GUARDAR CAMBIOS";
+    document.getElementById('btn-cancelar-edit').classList.remove('hidden');
+    cambiarVista('seccion-nueva-ot', 'nav-nueva');
+  }
 
-    function cancelarEdicion() {
-      editOTId = null;
+  function cancelarEdicion() {
+    editOTId = null;
+    document.getElementById('input-problema').value = '';
+    document.getElementById('input-asignado').value = 'Sin asignar';
+    document.getElementById('titulo-form-ot').innerText = "📋 Nueva Orden de Trabajo";
+    document.getElementById('btn-guardar-ot').innerText = "1. REGISTRAR SOLICITUD";
+    document.getElementById('btn-cancelar-edit').classList.add('hidden');
+  }
+
+  async function crearOActualizarOrden() {
+    const clienteId = document.getElementById('select-cliente').value;
+    const sitioId = document.getElementById('select-sitio').value;
+    const categoria = document.getElementById('input-cat').value;
+    const asignado = document.getElementById('input-asignado').value;
+    const problema = document.getElementById('input-problema').value.trim();
+
+    if (!clienteId || !sitioId || !problema) return alert("Completa cliente, sitio y descripción del problema.");
+
+    if (editOTId) {
+      const { error } = await _supabase.from('ordenes_trabajo').update({
+        cliente_id: clienteId,
+        sitio_id: sitioId,
+        categoria_problema: categoria,
+        tecnico_asignado: asignado,
+        descripcion_problema: problema
+      }).eq('id', editOTId);
+      if (error) return alert("Error al editar: " + error.message);
+      alert("¡Solicitud actualizada!");
+      cancelarEdicion();
+    } else {
+      const { data, error } = await _supabase.from('ordenes_trabajo').insert([{
+        cliente_id: clienteId,
+        sitio_id: sitioId,
+        categoria_problema: categoria,
+        tecnico_asignado: asignado,
+        creado_por: usuarioActivo,
+        descripcion_problema: problema,
+        fecha_inicio: new Date().toISOString()
+      }]).select();
+      if (error) return alert("Error al crear OT: " + error.message);
+      alert(`¡Orden ${data[0].numero_correlativo} registrada!`);
       document.getElementById('input-problema').value = '';
-      document.getElementById('titulo-form-ot').innerText = "📋 Nueva Orden de Trabajo";
-      document.getElementById('btn-guardar-ot').innerText = "1. REGISTRAR SOLICITUD";
-      document.getElementById('btn-cancelar-edit').classList.add('hidden');
+    }
+    actualizarContadorPendientes();
+  }
+
+  // Cierre de OT
+  async function seleccionarOTParaCierre(otId) {
+    const { data, error } = await _supabase.from('ordenes_trabajo').select('*, clientes(*), sitios(*)').eq('id', otId).single();
+    if (error || !data) return alert("Error al abrir OT.");
+    currentOT = data;
+    document.getElementById('ot-num-badge').innerText = currentOT.numero_correlativo;
+    document.getElementById('input-tareas').value = '';
+    document.getElementById('input-insumos').value = '';
+    document.getElementById('input-repuestos').value = '';
+    document.getElementById('input-traslado').value = '';
+    document.getElementById('input-firmante').value = '';
+    document.getElementById('input-dni').value = '';
+    document.querySelectorAll('.vista-seccion').forEach(el => el.classList.add('hidden'));
+    document.getElementById('cierre-card').classList.remove('hidden');
+  }
+
+  function cancelarCierre() {
+    cambiarVista('seccion-pendientes', 'nav-pendientes');
+    mostrarPendientes();
+  }
+
+  async function finalizarOrden() {
+    const tareas = document.getElementById('input-tareas').value.trim();
+    const insumos = document.getElementById('input-insumos').value.trim();
+    const repuestos = document.getElementById('input-repuestos').value.trim();
+    const traslado = document.getElementById('input-traslado').value.trim();
+    const firmante = document.getElementById('input-firmante').value.trim();
+    const dni = document.getElementById('input-dni').value.trim();
+
+    if (!tareas || !firmante || !dni) return alert("Completa las tareas realizadas y datos del receptor.");
+
+    const { error } = await _supabase.from('ordenes_trabajo').update({
+      estado: 'Completada',
+      fecha_fin: new Date().toISOString(),
+      tareas_realizadas: tareas,
+      insumos_utilizados: insumos,
+      repuestos_utilizados: repuestos,
+      gastos_traslado: traslado,
+      nombre_firmante: firmante,
+      dni_firmante: dni
+    }).eq('id', currentOT.id);
+
+    if (error) return alert("Error al cerrar OT: " + error.message);
+
+    Object.assign(currentOT, {
+      tareas_realizadas: tareas, insumos_utilizados: insumos,
+      repuestos_utilizados: repuestos, gastos_traslado: traslado,
+      nombre_firmante: firmante, dni_firmante: dni,
+      fecha_fin: new Date().toISOString()
+    });
+
+    const clienteAsociado = clientList.find(c => c.id === currentOT.cliente_id);
+    clienteTelefonoActual = (clienteAsociado && clienteAsociado.telefono)
+      ? clienteAsociado.telefono.replace(/[^0-9]/g, '') : "";
+
+    document.getElementById('cierre-card').classList.add('hidden');
+    document.getElementById('exito-card').classList.remove('hidden');
+    actualizarContadorPendientes();
+  }
+
+  // Reporte Mensual (con cálculo exacto de último día del mes)
+  async function generarReporteMensual() {
+    const clienteId = document.getElementById('reporte-select-cliente').value;
+    const mes = document.getElementById('reporte-mes').value;
+    const anio = parseInt(document.getElementById('reporte-anio').value, 10);
+    if (!clienteId) return alert("Selecciona un cliente.");
+
+    const ultimoDia = new Date(anio, parseInt(mes, 10), 0).getDate();
+    const fechaInicio = `${anio}-${mes}-01T00:00:00`;
+    const fechaFin = `${anio}-${mes}-${String(ultimoDia).padStart(2, '0')}T23:59:59`;
+
+    const { data: ordenes, error } = await _supabase
+      .from('ordenes_trabajo')
+      .select('*, sitios(nombre_sitio, direccion)')
+      .eq('cliente_id', clienteId)
+      .eq('estado', 'Completada')
+      .gte('fecha_fin', fechaInicio)
+      .lte('fecha_fin', fechaFin)
+      .order('fecha_fin', { ascending: true });
+
+    if (error) return alert("Error al consultar reporte: " + error.message);
+
+    const resBox = document.getElementById('resumen-box');
+    const tableBody = document.getElementById('tabla-reporte-body');
+    document.getElementById('resultado-reporte').classList.remove('hidden');
+
+    if (!ordenes || ordenes.length === 0) {
+      resBox.innerHTML = `<b>Sin Registros:</b> No hay órdenes completadas para este cliente en ${mes}/${anio}.`;
+      tableBody.innerHTML = '';
+      return;
     }
 
-    async function crearOActualizarOrden() {
-      const clienteId = document.getElementById('select-cliente').value;
-      const sitioId = document.getElementById('select-sitio').value;
-      const categoria = document.getElementById('input-cat').value;
-      const problema = document.getElementById('input-problema').value;
+    resBox.innerHTML = `<b>📌 Resumen del Período (${mes}/${anio}):</b> Total de servicios completados: <b>${ordenes.length}</b>`;
+    tableBody.innerHTML = ordenes.map(ot => `
+      <tr>
+        <td><b>${ot.numero_correlativo}</b></td>
+        <td>${new Date(ot.fecha_fin).toLocaleDateString('es-AR')}</td>
+        <td>${ot.sitios?.nombre_sitio || 'N/A'}<br><small style="color:var(--muted);">${ot.tecnico_asignado || '-'}</small></td>
+        <td><b>Tareas:</b> ${ot.tareas_realizadas}<br>${ot.insumos_utilizados ? `<b>Insumos:</b> ${ot.insumos_utilizados}` : ''}</td>
+        <td style="background:#fffbeb;"><b>Repuestos:</b> ${ot.repuestos_utilizados || '-'}<br><b>Traslado:</b> ${ot.gastos_traslado || '-'}</td>
+      </tr>
+    `).join('');
+  }
 
-      if (!clienteId || !sitioId || !problema) return alert("Completa todos los campos obligatorios.");
+  // Alta y Admin de Clientes / Sitios Filtrados
+  async function guardarCliente() {
+    const name = document.getElementById('new-client-name').value.trim();
+    const cuit = document.getElementById('new-client-cuit').value.trim();
+    const email = document.getElementById('new-client-email').value.trim();
+    const phone = document.getElementById('new-client-phone').value.trim();
+    if (!name || !email) return alert("Ingresa Razón Social y Email.");
 
-      if (editOTId) {
-        const { error } = await _supabase.from('ordenes_trabajo').update({
-          cliente_id: clienteId,
-          sitio_id: sitioId,
+    const { error } = await _supabase.from('clientes').insert([{
+      razon_social: name, identificacion_fiscal: cuit, email_contacto: email, telefono: phone
+    }]);
+    if (error) return alert("Error al guardar cliente: " + error.message);
+
+    alert("¡Cliente guardado!");
+    ['new-client-name', 'new-client-cuit', 'new-client-email', 'new-client-phone'].forEach(id => document.getElementById(id).value = '');
+    await cargarClientes();
+  }
+
+  async function guardarSitio() {
+    const clienteId = document.getElementById('modal-select-cliente').value;
+    const name = document.getElementById('new-site-name').value.trim();
+    const address = document.getElementById('new-site-address').value.trim();
+    if (!clienteId || !name || !address) return alert("Completa cliente, sitio y dirección.");
+
+    const { error } = await _supabase.from('sitios').insert([{
+      cliente_id: clienteId, nombre_sitio: name, direccion: address
+    }]);
+    if (error) return alert("Error al guardar sitio: " + error.message);
+
+    alert("¡Sitio guardado!");
+    document.getElementById('new-site-name').value = '';
+    document.getElementById('new-site-address').value = '';
+    await cargarSitios();
+  }
+
+  async function cargarAdminClientes() {
+    const sel = document.getElementById('admin-select-cliente');
+    if (clientList.length === 0) {
+      sel.innerHTML = '<option value="">(Sin clientes)</option>';
+      document.getElementById('detalle-cliente-seleccionado').innerHTML = '';
+      document.getElementById('lista-sitios-filtrados').innerHTML = '';
+      return;
+    }
+    sel.innerHTML = clientList.map(c => `<option value="${c.id}">${c.razon_social}</option>`).join('');
+    await cargarAdminSitiosFiltrados();
+  }
+
+  async function cargarAdminSitiosFiltrados() {
+    const clienteId = document.getElementById('admin-select-cliente').value;
+    const cliente = clientList.find(c => c.id === clienteId);
+    const divDetalle = document.getElementById('detalle-cliente-seleccionado');
+    const divSitios = document.getElementById('lista-sitios-filtrados');
+    if (!cliente) return;
+
+    divDetalle.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <b>${cliente.razon_social}</b>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm btn-warning" onclick="document.getElementById('edit-cli-form').classList.toggle('hidden')">✏️ Editar</button>
+          <button class="btn btn-sm btn-danger" onclick="eliminarCliente('${cliente.id}', '${cliente.razon_social}')">🗑️ Eliminar</button>
+        </div>
+      </div>
+      <div class="ot-meta">📞 ${cliente.telefono || 'Sin tel.'} • ✉️ ${cliente.email_contacto || 'Sin email'}</div>
+      <div id="edit-cli-form" class="hidden" style="margin-top:10px; background:#fff; padding:10px; border-radius:6px; border:1px solid var(--border);">
+        <label style="margin-top:0;">Teléfono</label>
+        <input type="text" id="edit-phone" value="${cliente.telefono || ''}">
+        <label>Email</label>
+        <input type="email" id="edit-email" value="${cliente.email_contacto || ''}">
+        <button class="btn btn-success" onclick="guardarEdicionCliente('${cliente.id}')">Guardar Cambios</button>
+      </div>
+    `;
+
+    const { data: sitios, error } = await _supabase.from('sitios').select('*').eq('cliente_id', clienteId).order('nombre_sitio', { ascending: true });
+    if (error || !sitios || sitios.length === 0) {
+      divSitios.innerHTML = '<p class="ot-meta">Este cliente aún no tiene sitios cargados.</p>';
+      return;
+    }
+    divSitios.innerHTML = sitios.map(s => `
+      <div class="list-item">
+        <span><b>${s.nombre_sitio}</b> <small style="color:var(--muted);">(${s.direccion})</small></span>
+        <button class="btn btn-sm btn-danger" onclick="eliminarSitio('${s.id}', '${s.nombre_sitio}')">Eliminar</button>
+      </div>
+    `).join('');
+  }
+
+  async function guardarEdicionCliente(id) {
+    const { error } = await _supabase.from('clientes').update({
+      telefono: document.getElementById('edit-phone').value.trim(),
+      email_contacto: document.getElementById('edit-email').value.trim()
+    }).eq('id', id);
+    if (error) return alert("Error: " + error.message);
+    alert("¡Cliente actualizado!");
+    await cargarClientes();
+    await cargarAdminClientes();
+  }
+
+  async function eliminarCliente(id, nombre) {
+    if (!confirm(`¿Eliminar el cliente "${nombre}"?`)) return;
+    await _supabase.from('clientes').delete().eq('id', id);
+    await cargarClientes();
+    await cargarAdminClientes();
+  }
+
+  async function eliminarSitio(id, nombre) {
+    if (!confirm(`¿Eliminar el sitio "${nombre}"?`)) return;
+    await _supabase.from('sitios').delete().eq('id', id);
+    await cargarAdminSitiosFiltrados();
+    await cargarSitios();
+  }
+
+  // PDF Oficial (sin datos internos) + WhatsApp
+  async function compartirPDFWhatsApp() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const otNum = currentOT?.numero_correlativo || 'OT-000';
+    const clienteNombre = currentOT?.clientes?.razon_social || 'Cliente';
+    const sitioNombre = currentOT?.sitios?.nombre_sitio || 'Sitio';
+    const direccion = currentOT?.sitios?.direccion || '-';
+    const fecha = new Date(currentOT.fecha_fin || Date.now()).toLocaleDateString('es-AR');
+
+    doc.setFillColor(30, 75, 155);
+    doc.rect(0, 0, 210, 36, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(22);
+    doc.text("PNZ TECH", 15, 20);
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.text("Soluciones Tecnológicas & Servicios de Campo", 15, 27);
+
+    doc.setTextColor(40, 40, 40);
+    doc.setFontSize(13);
+    doc.setFont("helvetica", "bold");
+    doc.text(`COMPROBANTE DE SERVICIO: ${otNum}`, 15, 48);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Fecha: ${fecha}`, 150, 48);
+    doc.setDrawColor(220, 220, 220);
+    doc.line(15, 52, 195, 52);
+
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(30, 75, 155);
+    doc.text("DATOS DEL CLIENTE Y SITIO", 15, 62);
+    doc.setTextColor(50, 50, 50);
+    doc.setFont("helvetica", "normal");
+    doc.text(`• Razón Social: ${clienteNombre}`, 15, 70);
+    doc.text(`• Sitio / Sucursal: ${sitioNombre}`, 15, 77);
+    doc.text(`• Dirección: ${direccion}`, 15, 84);
+
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(30, 75, 155);
+    doc.text("INFORME DE TRABAJO REALIZADO", 15, 98);
+    doc.setTextColor(50, 50, 50);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Categoría: ${currentOT.categoria_problema || 'Servicio Técnico'}`, 15, 106);
+
+    doc.setFont("helvetica", "bold");
+    doc.text("Tareas Efectuadas:", 15, 115);
+    doc.setFont("helvetica", "normal");
+    const tareasLines = doc.splitTextToSize(currentOT.tareas_realizadas || '-', 180);
+    doc.text(tareasLines, 15, 122);
+    let nextY = 122 + (tareasLines.length * 6) + 6;
+
+    if (currentOT.insumos_utilizados) {
+      doc.setFont("helvetica", "bold");
+      doc.text("Insumos Utilizados:", 15, nextY);
+      doc.setFont("helvetica", "normal");
+      nextY += 6;
+      const insLines = doc.splitTextToSize(currentOT.insumos_utilizados, 180);
+      doc.text(insLines, 15, nextY);
+      nextY += (insLines.length * 6) + 8;
+    } else {
+      nextY += 8;
+    }
+
+    doc.line(15, nextY, 195, nextY);
+    nextY += 12;
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(30, 75, 155);
+    doc.text("CONFORMIDAD DE RECEPCIÓN", 15, nextY);
+    doc.setTextColor(50, 50, 50);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Recibió Conforme: ${currentOT.nombre_firmante}`, 15, nextY + 8);
+    doc.text(`DNI / Identificación: ${currentOT.dni_firmante}`, 15, nextY + 15);
+
+    const fileName = `${otNum}_Comprobante_PNZTech.pdf`;
+    const file = new File([doc.output('blob')], fileName, { type: 'application/pdf' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: `Comprobante ${otNum} - PNZ Tech`,
+          text: `Adjuntamos comprobante de servicio ${otNum} emitido por PNZ Tech.`
+        });
+      } catch (err) {}
+    } else {
+      doc.save(fileName);
+      enviarTextoWhatsApp();
+    }
+  }
+
+  function enviarTextoWhatsApp() {
+    const otNum = currentOT?.numero_correlativo || '';
+    const msg = encodeURIComponent(
+      `Hola, adjuntamos comprobante de la Orden *${otNum}* realizada por *PNZ Tech*.\n\n*Estado:* COMPLETADO ✔️\n*Tareas:* ${currentOT.tareas_realizadas || ''}\n*Recibió:* ${currentOT.nombre_firmante || ''}\n\n¡Muchas gracias por confiar en nosotros!`
+    );
+    const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+    const base = isMobile ? 'https://wa.me/' : 'https://web.whatsapp.com/send?phone=';
+    const url = clienteTelefonoActual
+      ? `${base}${clienteTelefonoActual}${isMobile ? '?' : '&'}text=${msg}`
+      : (isMobile ? `https://wa.me/?text=${msg}` : `https://web.whatsapp.com/send?text=${msg}`);
+    window.open(url, '_blank');
+  }
+
+  function volverAlInicio() {
+    cambiarVista('seccion-nueva-ot', 'nav-nueva');
+  }
+
+  window.onload = iniciarApp;
+</script>
+</body>
+</html>
